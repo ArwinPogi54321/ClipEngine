@@ -1,71 +1,100 @@
-"""CLI entry point.
+"""ClipEngine CLI.
 
-Usage:
-    python main.py "https://www.youtube.com/watch?v=..." \
-        --num-clips 3 --aspect-ratio 9:16
+    python main.py serve                         # start the web app (same as start.bat / start.sh)
+    python main.py clip <url|file|folder> [opts]  # headless: analyze + render shorts
+    python main.py radar                          # poll campaign sources once and print matches
+    python main.py health                         # dependency check
+
+Examples:
+    python main.py clip "https://www.youtube.com/watch?v=..." --num-clips 3 --layout auto-speaker-crop
+    python main.py clip C:\\videos\\podcast.mp4 --provider heuristic --output-json out.json
 """
+from __future__ import annotations
+
 import argparse
 import json
 import sys
 
-# Windows uses 'charmap' by default, which can't encode Unicode characters
-# like →. Reconfigure stdout/stderr to UTF-8 so output works on all platforms.
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
-from shorts_generator import generate_shorts
+
+def cmd_clip(a: argparse.Namespace) -> int:
+    from clipengine.engine import downloader, pipeline
+
+    sources = [a.source]
+    local = downloader.resolve_local(a.source)
+    if local and __import__("os").path.isdir(local):
+        sources = downloader.list_folder_videos(local)
+    preset = json.load(open(a.preset_json, encoding="utf-8")) if a.preset_json else {}
+    results = []
+    for src in sources:
+        def prog(p, m):
+            print(f"\r  [{int(p * 100):3d}%] {m[:70]:<70}", end="", flush=True)
+
+        print(f"\n== {src}")
+        proj = pipeline.analyze(src, num_clips=a.num_clips, provider=a.provider, language=a.language,
+                                min_s=a.min_seconds, max_s=a.max_seconds, progress=prog, log=lambda s: None)
+        print(f"\n   {len(proj['highlights'])} highlights via {proj['provider']}")
+        for h in proj["highlights"][: a.num_clips]:
+            h = {**h, "hook_text": h.get("hook_title") or h.get("title")}
+            r = pipeline.render_from_project(proj, h, preset=preset, layout=a.layout, render_opts={"fps": a.fps},
+                                             progress=prog, log=lambda s: None, out_dir=a.out)
+            pr = r["probe"]
+            print(f"\n   ✓ score={h['score']:>3} {pr['width']}x{pr['height']} {pr['duration']:.1f}s  {r['path']}")
+            results.append({"source": src, "highlight": h, "clip": r["path"], "metadata": r["metadata"]})
+    if a.output_json:
+        with open(a.output_json, "w", encoding="utf-8") as f:
+            json.dump(results, f, indent=2, ensure_ascii=False)
+        print(f"\nWrote {a.output_json}")
+    return 0
+
+
+def cmd_radar(_a: argparse.Namespace) -> int:
+    from clipengine import db
+    from clipengine.radar.monitor import MONITOR
+
+    for s in MONITOR.poll_once():
+        print(f"{s['source']:<15} {s['state']:<9} {s.get('eligible', 0):>3}/{s['count']:<4} {s['message']}")
+    print("\nMatching campaigns:")
+    for c in db.list_campaigns(eligible_only=True)[:40]:
+        cpm = f"${c['cpm']}/1K" if c.get("cpm") is not None else "?"
+        print(f"  [{c['source']}] {c['title'][:60]:<60} {cpm:>9}  {c.get('url', '')}")
+    return 0
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="AI YouTube Shorts Generator")
-    parser.add_argument("url", help="YouTube URL, file:// URL, or local file path")
-    parser.add_argument(
-        "--mode",
-        choices=["api", "local"],
-        default="api",
-        help="api (default, MuAPI) or local (remote URL, file://, or local path + faster-whisper + LLM provider + ffmpeg).",
-    )
-    parser.add_argument("--num-clips", type=int, default=3, help="How many shorts to render (default: 3)")
-    parser.add_argument("--aspect-ratio", default="9:16", help="Output aspect ratio (default: 9:16)")
-    parser.add_argument("--format", default="720", help="Source download resolution: 360 / 480 / 720 / 1080 (default: 720)")
-    parser.add_argument("--language", default=None, help="Force Whisper language code, e.g. 'en' (default: auto-detect)")
-    parser.add_argument("--output-json", default=None, help="Write the full result JSON to this path")
-    args = parser.parse_args()
-
-    try:
-        result = generate_shorts(
-            youtube_url=args.url,
-            num_clips=args.num_clips,
-            aspect_ratio=args.aspect_ratio,
-            download_format=args.format,
-            language=args.language,
-            mode=args.mode,
-        )
-    except Exception as e:
-        print(f"\nFAILED: {e}", file=sys.stderr)
-        return 1
-
-    print("\n" + "=" * 72)
-    print(f"Mode:          {result.get('mode', args.mode)}")
-    print(f"Source video:  {result['source_video_url']}")
-    print(f"Highlights:    {len(result['highlights'])} candidates → kept top {len(result['shorts'])}")
-    print("=" * 72)
-    for i, s in enumerate(result["shorts"], 1):
-        print(f"\n#{i}  score={s.get('score')}  {s.get('start_time'):.1f}s → {s.get('end_time'):.1f}s")
-        print(f"     title:  {s.get('title')}")
-        print(f"     hook:   {s.get('hook_sentence')}")
-        if s.get("clip_url"):
-            print(f"     clip:   {s['clip_url']}")
-        else:
-            print(f"     clip:   FAILED ({s.get('error')})")
-
-    if args.output_json:
-        with open(args.output_json, "w") as f:
-            json.dump(result, f, indent=2)
-        print(f"\nFull JSON written to {args.output_json}")
-
+    ap = argparse.ArgumentParser(description="ClipEngine — local-first AI clipping engine + campaign radar")
+    sub = ap.add_subparsers(dest="cmd")
+    sub.add_parser("serve", help="start the web app")
+    c = sub.add_parser("clip", help="analyze a source and render shorts")
+    c.add_argument("source", help="YouTube/URL, direct video link, local file or folder")
+    c.add_argument("--num-clips", type=int, default=3)
+    c.add_argument("--provider", choices=["auto", "ollama", "openai", "gemini", "heuristic"], default=None)
+    c.add_argument("--layout", choices=["auto-speaker-crop", "split-screen", "blurred-bg-fit"], default="auto-speaker-crop")
+    c.add_argument("--fps", type=int, choices=[30, 60], default=30)
+    c.add_argument("--min-seconds", type=float, default=None)
+    c.add_argument("--max-seconds", type=float, default=None)
+    c.add_argument("--language", default=None)
+    c.add_argument("--preset-json", default=None, help="campaign preset JSON (watermark, hashtags, disclosure)")
+    c.add_argument("--out", default=None, help="output folder")
+    c.add_argument("--output-json", default=None)
+    sub.add_parser("radar", help="poll campaign sources once")
+    sub.add_parser("health", help="dependency check")
+    a = ap.parse_args()
+    if a.cmd == "clip":
+        if a.provider == "auto":
+            a.provider = None
+        return cmd_clip(a)
+    if a.cmd == "radar":
+        return cmd_radar(a)
+    if a.cmd == "health":
+        from clipengine.health import check
+        print(json.dumps(check(deep=True), indent=2))
+        return 0
+    from clipengine.server import main as serve
+    serve()
     return 0
 
 

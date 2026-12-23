@@ -1,0 +1,4 @@
+# NVIDIA GPU acceleration for faster-whisper (CTranslate2 needs cuBLAS 12 + cuDNN 9).
+# Installed automatically by start.bat / start.sh when nvidia-smi finds a GPU.
+nvidia-cublas-cu12
+nvidia-cudnn-cu12>=9,<10

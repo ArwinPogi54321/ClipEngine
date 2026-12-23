@@ -1,2 +1,25 @@
-requests>=2.31
+# ClipEngine — local-first. Python 3.10–3.12 recommended (3.11 tested).
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
 python-dotenv>=1.0
+requests>=2.31
+numpy>=1.26
+
+# Engine
+yt-dlp>=2024.10.0
+faster-whisper>=1.1.0
+opencv-python-headless>=4.9
+mediapipe>=0.10.14
+
+# Optional LLM providers (Ollama needs no package; it is called over HTTP)
+openai>=1.40
+google-genai>=1.0
+
+# Radar
+playwright>=1.45
+feedparser>=6.0
+plyer>=2.1
+
+# Tests
+pytest>=8.0

@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "notes": "Loaded at runtime by clipengine/engine/playbook.py. Human-readable rationale: docs/viral_streamer_playbook.md. Edit values here; the engine falls back to built-in defaults for missing keys.",
+  "canvas": {"width": 1080, "height": 1920},
+  "safe_zones": {
+    "top_forbidden_pct": 12,
+    "bottom_dead_zone_pct": 78,
+    "right_rail_pct": 86,
+    "left_margin_pct": 6,
+    "why": "Most conservative common denominator of TikTok / Reels / Shorts UI overlays: header + tabs on top, caption/@handle/music ticker at the bottom, like/comment/share rail on the right."
+  },
+  "layouts": {
+    "pip_split": {
+      "facecam_pane_pct": 38,
+      "facecam_pane_range_pct": [35, 42],
+      "face_center_in_pane_pct": 46,
+      "face_height_in_pane_pct": 34,
+      "max_facecam_upscale": 5.0,
+      "content_aspect": 1.7778,
+      "content_fit": "fit-with-blur",
+      "caption_center_pct": 42.5,
+      "hook_center_pct": 49.5,
+      "why": "Reaction + context at once: facecam on top, the thing being reacted to below. Captions sit on the seam so they never touch the face and never cover the content."
+    },
+    "speaker": {
+      "eye_line_pct": [28, 38],
+      "target_face_center_pct": 38,
+      "target_face_height_pct": 22,
+      "max_face_height_pct": 30,
+      "max_bottom_extension_pct": 21,
+      "max_zoom": 2.0,
+      "caption_gap_below_chin_pct": 4,
+      "caption_preferred_center_pct": [64, 74],
+      "deadzone_x": 0.05,
+      "deadzone_y": 0.06,
+      "why": "Talking head / IRL: eyes in the upper third with headroom; captions below the chin, above the platform caption area."
+    },
+    "multi": {
+      "split_pct": 50,
+      "face_center_in_pane_pct": 44,
+      "bottom_face_center_in_pane_pct": 25,
+      "bottom_face_height_in_pane": 0.22,
+      "caption_gap_above_seam_px": 16,
+      "max_faces_for_split": 2,
+      "why": "Two people in a wide shot: stacked 50/50 so both faces stay big; captions just above the seam, over the upper person's chest, never across it."
+    },
+    "screen": {
+      "content_aspect": 1.3333,
+      "content_top_pct": 20,
+      "caption_center_pct": 72,
+      "why": "No facecam: keep on-screen text legible with a 4:3 fit over a blurred fill rather than an aggressive 9:16 crop."
+    },
+    "scene_detection": {"threshold": 0.42, "min_scene_s": 1.2, "sample_fps": 5},
+    "pip_detection": {
+      "max_face_width_frac": 0.07,
+      "min_presence": 0.55,
+      "max_position_std": 0.025,
+      "box_face_width_mult": 5.0,
+      "box_aspect": 1.7778
+    }
+  },
+  "captions": {
+    "min_words": 2,
+    "max_words": 4,
+    "default_words": 3,
+    "max_chars": 16,
+    "max_text_width_pct": 76,
+    "font": "Arial Black",
+    "font_size": 80,
+    "min_font_size": 58,
+    "uppercase": true,
+    "primary_color": "#FFFFFF",
+    "highlight_color": "#FFE135",
+    "outline_color": "#000000",
+    "outline": 6,
+    "shadow": 3,
+    "pop": true,
+    "max_gap_s": 0.6,
+    "hook_font_size": 56,
+    "why": "2-4 words per flash keeps reading under ~1s per flash on a phone; one bold sans-serif with a dark stroke stays readable over any background; the active word changes colour instead of adding boxes or effects."
+  },
+  "selection": {
+    "min_seconds": 15,
+    "max_seconds": 58,
+    "sweet_spot_seconds": [18, 45],
+    "target_seconds": 32,
+    "candidates": [12, 20],
+    "max_internal_silence_s": 0.45,
+    "dedupe_similarity": 0.34,
+    "pillars": {
+      "unexpected_turn": "Unexpected event / crazy turn: pattern interrupt, plot twist, contradiction, shock reversal.",
+      "emotion_relatability": "Strong emotion or relatability: instant laugh, rage, awe, 'that's me', polarising comment-bait that gets sent to group chats.",
+      "savable_info": "New or savable information: surprising reveal, number, hack or shattered misconception people save.",
+      "tight_flow": "Tight visual/pacing flow: fast storytelling, clean loop, zero dead air."
+    },
+    "weak_openers": ["and", "but", "so", "because", "um", "uh", "like", "yeah", "okay", "ok", "anyway", "which", "then", "also", "or"],
+    "hook_patterns": [
+      "\\b(bro|yo|wait|nah|no way|what the|oh my god|omg|hold on|look at|watch)\\b",
+      "\\b(secret|nobody|no one|never|always|truth|wrong|lie|crazy|insane|biggest|worst|best|first time)\\b",
+      "\\?",
+      "\\b\\d+[\\d,.]*\\s*(%|k|m|million|billion|dollars|subs|subscribers|followers|views)?\\b",
+      "\\b(i (just|can't|cannot|swear)|you (won't|will not) believe|they (said|told))\\b"
+    ]
+  },
+  "prosody": {
+    "spike_db": 8.0,
+    "burst_z": 1.8,
+    "burst_min_s": 0.5,
+    "pause_s": 1.0,
+    "rapid_wps": 4.2
+  },
+  "rubric": {
+    "opening_hook": 25,
+    "viral_pillar": 25,
+    "audio_energy": 15,
+    "narrative_payoff": 15,
+    "pacing_density": 10,
+    "visual_framing": 10,
+    "triage": {"ready": 80, "quick_fix": 60},
+    "calibration": "Average clips score 45-65. Ready (80+) means a stranger would share it."
+  },
+  "vocabulary": {
+    "terms": ["Kai Cenat", "IShowSpeed", "Speed", "CaseOh", "Jynxzi", "xQc", "Adin Ross", "Twitch", "Kick", "MCU", "Marvel", "Avengers", "Funko", "Funko Pop", "Kevin Feige", "W", "L", "chat", "rizz", "gyatt", "fanum tax", "ong", "no cap", "bro"],
+    "corrections": {
+      "kai cenot": "Kai Cenat",
+      "be in me": "be on me",
+      "kai senat": "Kai Cenat",
+      "kai cenet": "Kai Cenat",
+      "i show speed": "IShowSpeed",
+      "case oh": "CaseOh",
+      "jinxy": "Jynxzi",
+      "x q c": "xQc",
+      "funco": "Funko",
+      "kevin fige": "Kevin Feige",
+      "kevin feigie": "Kevin Feige"
+    }
+  },
+  "anti_slop": [
+    "No emoji rain, zoom-punch on every word, sound-effect spam or stock B-roll.",
+    "No captions over faces, ever.",
+    "No more than one hook banner, only in the first 3 seconds.",
+    "Cut dead air over 0.45 s; never cut inside a word.",
+    "Start on a complete thought; end right after the payoff."
+  ]
+}

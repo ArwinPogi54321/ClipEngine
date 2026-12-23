@@ -4,5 +4,12 @@ __pycache__/
 .venv/
 venv/
 output/
+data/
 *.mp4
+!tests/fixtures/.keep
 .DS_Store
+frontend/node_modules/
+frontend/dist/
+.pytest_cache/
+bin/
+models/*.tflite

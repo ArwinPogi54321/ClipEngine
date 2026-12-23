@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, db, events, health
+from . import __version__, accounts, db, events, health
 from .config import get_settings, masked, update_settings
 from .engine import downloader, pipeline
 from .jobs import JOBS, Job
@@ -489,6 +489,46 @@ def preset_from_campaign(body: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
         "disclosure": {"enabled": disclosure_needed, "text": "Paid partnership", "hashtag": "#ad", "overlay": True},
         "budget_remaining": c.get("budget_remaining"),
     }))
+
+
+# ------------------------------------------------------------------ accounts
+def _account_call(fn, *args) -> Any:
+    try:
+        return fn(*args)
+    except KeyError:
+        raise HTTPException(404, "account not found")
+    except accounts.AccountError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/accounts")
+def list_accounts() -> Dict[str, Any]:
+    return {"accounts": db.list_accounts(),
+            "browsers": [{"id": b, "label": accounts.BROWSER_LABELS[b]} for b in accounts.installed_browsers()]}
+
+
+@app.post("/api/accounts")
+def create_account(body: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    return _account_call(accounts.create, body)
+
+
+@app.put("/api/accounts/{aid}")
+def update_account(aid: str, body: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    return _account_call(accounts.update, aid, body)
+
+
+@app.delete("/api/accounts/{aid}")
+def delete_account(aid: str) -> Dict[str, Any]:
+    _account_call(accounts.delete, aid)
+    return {"ok": True}
+
+
+@app.post("/api/accounts/{aid}/open")
+def open_account(aid: str, request: Request) -> Dict[str, Any]:
+    """Open the account's own browser window. Starts a program, so only this app may ask for it."""
+    if not accounts.is_local_request(request.headers.get("host"), request.headers.get("origin")):
+        raise HTTPException(403, "Accounts can only be opened from ClipEngine on this PC")
+    return _account_call(accounts.open_account, aid)
 
 
 # ------------------------------------------------------------------ radar

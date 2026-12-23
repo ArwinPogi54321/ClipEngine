@@ -1,5 +1,5 @@
 """SQLite store: campaigns (dedup + ping bookkeeping), adapter health,
-campaign presets, rendered clip library."""
+campaign presets, rendered clip library, saved social accounts."""
 from __future__ import annotations
 
 import json
@@ -54,6 +54,16 @@ CREATE TABLE IF NOT EXISTS clips (
     path TEXT NOT NULL,
     data TEXT NOT NULL,
     created_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS accounts (
+    id TEXT PRIMARY KEY,
+    platform TEXT NOT NULL,
+    handle TEXT NOT NULL COLLATE NOCASE,
+    name TEXT NOT NULL DEFAULT '',
+    browser TEXT NOT NULL DEFAULT '',
+    created_at REAL NOT NULL,
+    last_opened_at REAL,
+    UNIQUE(platform, handle)
 );
 """
 
@@ -280,3 +290,42 @@ def get_clip(cid: str) -> Optional[Dict[str, Any]]:
 def delete_clip(cid: str) -> None:
     with connect() as conn:
         conn.execute("DELETE FROM clips WHERE id=?", (cid,))
+
+
+# ---------------------------------------------------------------- accounts
+def list_accounts() -> List[Dict[str, Any]]:
+    with connect() as conn:
+        rows = conn.execute("SELECT * FROM accounts ORDER BY platform, created_at").fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_account(aid: str) -> Optional[Dict[str, Any]]:
+    with connect() as conn:
+        r = conn.execute("SELECT * FROM accounts WHERE id=?", (aid,)).fetchone()
+    return dict(r) if r else None
+
+
+def save_account(aid: Optional[str], fields: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Insert (aid None) or update. Returns None if that platform + handle is already saved."""
+    f = {k: fields[k] for k in ("platform", "handle", "name", "browser") if k in fields}
+    try:
+        with connect() as conn:
+            if aid is None:
+                aid = uuid.uuid4().hex[:12]
+                f |= {"id": aid, "created_at": time.time()}
+                conn.execute(f"INSERT INTO accounts({', '.join(f)}) VALUES ({', '.join('?' * len(f))})", tuple(f.values()))
+            else:
+                conn.execute(f"UPDATE accounts SET {', '.join(k + '=?' for k in f)} WHERE id=?", (*f.values(), aid))
+    except sqlite3.IntegrityError:
+        return None
+    return get_account(aid)
+
+
+def touch_account(aid: str) -> None:
+    with connect() as conn:
+        conn.execute("UPDATE accounts SET last_opened_at=? WHERE id=?", (time.time(), aid))
+
+
+def delete_account(aid: str) -> None:
+    with connect() as conn:
+        conn.execute("DELETE FROM accounts WHERE id=?", (aid,))

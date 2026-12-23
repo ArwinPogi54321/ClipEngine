@@ -184,6 +184,21 @@ export interface ClipRecord {
   };
 }
 
+export interface Account {
+  id: string;
+  platform: "tiktok" | "youtube" | "instagram";
+  handle: string;
+  name: string;
+  browser: string;
+  created_at: number;
+  last_opened_at: number | null;
+}
+
+export interface AccountsResponse {
+  accounts: Account[];
+  browsers: { id: string; label: string }[];
+}
+
 export type Settings = Record<string, any>;
 
 async function req<T>(method: string, url: string, body?: unknown): Promise<T> {

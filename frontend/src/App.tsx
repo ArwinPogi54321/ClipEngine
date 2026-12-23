@@ -4,9 +4,10 @@ import { on, onConnection, ping } from "./events";
 import Studio from "./views/Studio";
 import Radar from "./views/Radar";
 import Library from "./views/Library";
+import Accounts from "./views/Accounts";
 import Settings from "./views/Settings";
 
-type Route = "studio" | "radar" | "library" | "settings";
+type Route = "studio" | "radar" | "library" | "accounts" | "settings";
 
 export interface Toast {
   id: number;
@@ -18,7 +19,7 @@ export interface Toast {
 function parseHash(): { route: Route; params: URLSearchParams } {
   const h = window.location.hash.replace(/^#\/?/, "");
   const [path, qs] = h.split("?");
-  const route = (["studio", "radar", "library", "settings"].includes(path) ? path : "studio") as Route;
+  const route = (["studio", "radar", "library", "accounts", "settings"].includes(path) ? path : "studio") as Route;
   return { route, params: new URLSearchParams(qs || "") };
 }
 
@@ -98,6 +99,7 @@ export default function App() {
     { id: "studio", label: "Clipping Studio" },
     { id: "radar", label: "Campaign Radar", badge: newCount },
     { id: "library", label: "Library & Queue", badge: activeJobs },
+    { id: "accounts", label: "Accounts" },
     { id: "settings", label: "Settings" },
   ];
 
@@ -127,6 +129,7 @@ export default function App() {
         {route === "studio" && <Studio params={params} toast={toast} />}
         {route === "radar" && <Radar toast={toast} />}
         {route === "library" && <Library toast={toast} />}
+        {route === "accounts" && <Accounts toast={toast} />}
         {route === "settings" && <Settings toast={toast} onSaved={setSettings} />}
       </main>
       <div className="toasts">

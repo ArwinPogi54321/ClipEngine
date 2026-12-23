@@ -191,6 +191,15 @@ Adapters use plain HTTP or JSON first. A headless browser is used only for pages
 - Live job queue: progress, logs, cancel.
 - Every rendered clip with preview, copy-caption buttons, open folder, download and delete.
 
+### Accounts
+Save your TikTok, YouTube and Instagram accounts and open any of them with one press.
+
+- Each account opens in its own Chrome, Edge or Brave window, so accounts never mix.
+- The first time, sign in yourself in that window. The browser keeps you signed in after that, until the platform signs you out.
+- ClipEngine never sees or stores your passwords.
+- Sign-ins live in `data/browser_profiles/`. **Never share your `data/` folder:** anyone who has it may be able to use your accounts.
+- Removing an account also deletes its saved sign-in from this PC. Close its window first.
+
 ### Downloads: age-restricted YouTube videos
 YouTube only serves age-restricted, members-only and private videos to a signed-in account. **Settings → Downloads** lets ClipEngine download as you:
 
